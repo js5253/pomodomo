@@ -25,6 +25,9 @@
 #define I2S_BCLK 26
 #define I2S_LRC 25
 
+// CONFIGURE THE ABOVE VALUES!
+
+
 uint8_t gyroQueueStorageArea[10 * sizeof(GyroMessage)];
 StaticQueue_t gyroStaticQueue;
 
@@ -33,7 +36,6 @@ uint8_t leftTimeStorageArea[sizeof(bool)];
 uint8_t minutesStorageArea[sizeof(bool)];
 
 
-// CONFIGURE THESE VALUES!
 
 struct OrientationMinuteMappings
 {
@@ -94,8 +96,8 @@ OrientationMinuteMappings minutes = {
 
 void ARDUINO_ISR_ATTR onTimer()
 {
-  xSemaphoreTake(mLeftTime, portMAX_DELAY);
-  xSemaphoreTake(mElapsedTime, portMAX_DELAY);
+  xSemaphoreTake(mLeftTime, pdMS_TO_TICKS(50));
+  xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
   --timeLeft;
   ++timeElapsed;
   xSemaphoreGive(mElapsedTime);
@@ -124,7 +126,7 @@ void tfInteraction(void *params)
     case INIT:
       break;
     case WORKING:
-      xSemaphoreTake(mElapsedTime, portMAX_DELAY);
+      xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
       if (prevDisplayTime != timeElapsed)
       {
         display.clearDisplay();
@@ -135,7 +137,7 @@ void tfInteraction(void *params)
       break;
 
     case BREAKING:
-      xSemaphoreTake(mElapsedTime, portMAX_DELAY);
+      xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
       if (prevDisplayTime != timeElapsed)
       {
         display.clearDisplay();
@@ -151,8 +153,10 @@ void tfInteraction(void *params)
     case ERROR:
       display.clearDisplay();
       display.printf("ERROR");
+      break;
     case IDLE:
-      // do something?
+      display.clearDisplay();
+      display.printf("IDLE");
       break;
     }
     vTaskDelay(pdMS_TO_TICKS(100));
@@ -183,7 +187,6 @@ void tfIMU(void *params)
     case BREAKING:
       mpu.getGyroSensor()->getEvent(&gyro);
       if (!prevGyro || !isSameGyro(*prevGyro, gyro))
-        ;
       {
 
         int degree = gyro.gyro.roll;
@@ -202,7 +205,7 @@ void tfIMU(void *params)
         {
           msg = GyroMessageType::CYCLE_FLIPPED_INV;
         }
-        xQueueSend(qOrientationChange, (void *)new GyroMessage{.msg = msg}, 0);
+        xQueueSend(qOrientationChange, (void *) new GyroMessage{.msg = msg}, pdMS_TO_TICKS(50));
       }
       break;
     }
@@ -216,8 +219,8 @@ void tfTimer(void *params)
   while (true)
   {
     AppState state = getSystemState();
-    xSemaphoreTake(mLeftTime, portMAX_DELAY);
-    if (xQueueReceive(qOrientationChange, &(messageEvent), portMAX_DELAY) == pdPASS)
+    xSemaphoreTake(mLeftTime, pdMS_TO_TICKS(50));
+    if (xQueueReceive(qOrientationChange, &(messageEvent), pdMS_TO_TICKS(50)) == pdPASS)
     {
       // reset timer
 
@@ -243,7 +246,7 @@ void tfTimer(void *params)
       timerWrite(myTimer, 1000000);
       timerStart(myTimer);
 
-      xSemaphoreTake(mElapsedTime, portMAX_DELAY);
+      xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
       timeElapsed = 0;
       xSemaphoreGive(mElapsedTime);
       xSemaphoreGive(mLeftTime);
@@ -285,7 +288,7 @@ void tfTimer(void *params)
   }
 }
 
-void onRequest(AsyncWebServerRequest *req)
+void onNotFound(AsyncWebServerRequest *req)
 {
   // Handle Unknown Request
   req->send(404);
@@ -299,13 +302,17 @@ void onConfigChangeRequest(AsyncWebServerRequest *req)
   if (counterTime != nullptr && normalTime != nullptr && clockTime != nullptr && invertTime != nullptr)
   {
 
-    xSemaphoreTake(mMinutes, portMAX_DELAY);
+    xSemaphoreTake(mMinutes, pdMS_TO_TICKS(50));
     minutes = {
         .normal = normalTime->value().toInt() || minutes.normal,
         .count_90 = counterTime->value().toInt() || minutes.count_90,
         .inverted = invertTime->value().toInt() || minutes.inverted,
         .clock_90 = clockTime->value().toInt() || minutes.clock_90,
     };
+    preferences.putInt("normal", minutes.normal);
+    preferences.putInt("count_90", minutes.count_90);
+    preferences.putInt("inverted", minutes.inverted);
+    preferences.putInt("clock_90", minutes.clock_90);
     xSemaphoreGive(mMinutes);
   }
   req->send(200);
@@ -324,26 +331,24 @@ void setup()
 {
   // do peripheral setup
   Serial.begin(115200);
+  setCpuFrequencyMhz(80);
   switchOnError(display.begin());
   switchOnError(mpu.begin());
-  switchOnError(LittleFS.begin());
-  ESP_ERROR_CHECK(LittleFS.begin(true));
+  switchOnError(LittleFS.begin(true));
   WiFi.mode(WIFI_STA);
   switchOnError(WL_CONNECT_FAILED != WiFi.begin(SSID, PASSWORD));
   display.clearDisplay();
-
+  // end peripheral setup
   switchOnError(elapsedTimeSemaphore);
   switchOnError(leftTimeSemaphore);
   switchOnError(minutesSemaphore);
 
-  server.onNotFound(onRequest);
+  server.onNotFound(onNotFound);
   server.on("/config", onConfigChangeRequest);
   server.serveStatic("/index.html", LittleFS, "/www/index.html").setDefaultFile("/www/index.html");
   server.begin();
 
-  // end peripheral setup
 
-  setCpuFrequencyMhz(80);
 
   // get default minute mappings
   switchOnError(preferences.begin("config", false));
@@ -353,7 +358,7 @@ void setup()
       .inverted = preferences.getInt("inverted", 20),
       .clock_90 = preferences.getInt("clock_90", 55),
   };
-  preferences.end();
+  // preferences.end();
   // end default minute mappings
   qOrientationChange = xQueueCreateStatic(500, sizeof(GyroMessageType), gyroQueueStorageArea, &gyroStaticQueue);
 

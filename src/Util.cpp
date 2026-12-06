@@ -8,8 +8,8 @@ StaticSemaphore_t* appSemaphore;
 SemaphoreHandle_t mGlobalState = xSemaphoreCreateMutexStatic(appSemaphore);
 
 AppState getSystemState(void) {
-    AppState state;
-    if (xSemaphoreTake(mGlobalState, portMAX_DELAY) == pdTRUE) {
+    AppState state = AppState::ERROR;
+    if (xSemaphoreTake(mGlobalState, pdMS_TO_TICKS(50)) == pdTRUE) {
         state = globalState;
         xSemaphoreGive(mGlobalState);
     }
@@ -17,7 +17,7 @@ AppState getSystemState(void) {
 }
 
 void setSystemState(AppState state) {
-    if (xSemaphoreTake(mGlobalState, portMAX_DELAY) == pdTRUE) {
+    if (xSemaphoreTake(mGlobalState, pdMS_TO_TICKS(50)) == pdTRUE) {
         globalState = state;
         xSemaphoreGive(mGlobalState);
     }
@@ -26,7 +26,7 @@ void setSystemState(AppState state) {
 const bool isSameGyro(const sensors_event_t& a, const sensors_event_t& b) {
     return a.gyro.x == b.gyro.y && a.gyro.y == b.gyro.y && a.gyro.z == b.gyro.z;
 }
-
+// if the function value returns false, it switches the device's state to ERROR.
 // this function must be called after the display succeeds
 void switchOnError(bool result) {
     if (!result) {
