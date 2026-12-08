@@ -10,7 +10,7 @@ jobs:
         strategy:
             matrix:
                 example: [src/]
-        runs-on: ubuntu-${{strategy.os}}
+        runs-on: ubuntu-latest
         steps:
             - name: Checkout Git Repo
               uses: actions/checkout@v3
