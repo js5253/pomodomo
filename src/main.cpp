@@ -26,17 +26,6 @@
 #define I2S_LRC 25
 
 // CONFIGURE THE ABOVE VALUES!
-
-
-uint8_t gyroQueueStorageArea[10 * sizeof(GyroMessage)];
-StaticQueue_t gyroStaticQueue;
-
-uint8_t elapsedStorageArea[sizeof(bool)];
-uint8_t leftTimeStorageArea[sizeof(bool)];
-uint8_t minutesStorageArea[sizeof(bool)];
-
-
-
 struct OrientationMinuteMappings
 {
   int normal;
@@ -47,6 +36,13 @@ struct OrientationMinuteMappings
 
 volatile int timeElapsed = 0;
 volatile int timeLeft = 0;
+
+uint8_t gyroQueueStorageArea[10 * sizeof(GyroMessage)];
+StaticQueue_t gyroStaticQueue;
+
+uint8_t elapsedStorageArea[sizeof(int)];
+uint8_t leftTimeStorageArea[sizeof(int)];
+uint8_t minutesStorageArea[sizeof(int)];
 
 QueueHandle_t qOrientationChange;
 
