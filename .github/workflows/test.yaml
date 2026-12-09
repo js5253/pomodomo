@@ -21,8 +21,8 @@ jobs:
                   python-version: "3.14"
             - name: Install PlatformIO Core
               run: pip install --upgrade platformio
-
-            - name: Build PlatformIO examples
-              run: pio ci --board=esp32dev 
+            - name: Run project build (reqd for CI)
+              run: pio run
+            - run: pio ci --board=esp32dev 
               env:
                   PLATFORMIO_CI_SRC: ${{ matrix.example }}
