@@ -2,6 +2,7 @@
 #include <Arduino.h>
 #include "Util.hpp"
 #include <Adafruit_MPU6050.h>
+#include <Adafruit_Sensor.h>
 
 volatile AppState globalState = AppState::INIT;
 StaticSemaphore_t* appSemaphore;
