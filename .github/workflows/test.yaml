@@ -1,0 +1,28 @@
+name: Development (Linux)
+
+on:
+    push:
+        branches: ["1.0", "ci-*"]
+    pull_request:
+        branches: ["1.0"]
+jobs:
+    build:
+        strategy:
+            matrix:
+                example: [src/]
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout Git Repo
+              uses: actions/checkout@v3
+            - name: Update packages
+              run: sudo apt update
+            - uses: actions/setup-python@v7
+              with:
+                  python-version: "3.14"
+            - name: Install PlatformIO Core
+              run: pip install --upgrade platformio
+            - name: Run project build (reqd for CI)
+              run: pio run
+            - run: pio ci --board=esp32dev 
+              env:
+                  PLATFORMIO_CI_SRC: ${{ matrix.example }}
