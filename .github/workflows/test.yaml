@@ -12,6 +12,11 @@ jobs:
                 example: [src/]
         runs-on: ubuntu-latest
         steps:
+            # - name: Cache PIO
+            #   id: cache-pio
+            #   uses: actions/cache@v6
+            #   with:
+            #     path: .platformio
             - name: Checkout Git Repo
               uses: actions/checkout@v3
             - name: Update packages

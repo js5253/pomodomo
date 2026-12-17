@@ -24,7 +24,7 @@ void setSystemState(AppState state) {
     }
 }
 
-const bool isSameGyro(const sensors_event_t& a, const sensors_event_t& b) {
+bool isSameGyro(const sensors_event_t& a, const sensors_event_t& b) {
     return a.gyro.x == b.gyro.y && a.gyro.y == b.gyro.y && a.gyro.z == b.gyro.z;
 }
 // if the function value returns false, it switches the device's state to ERROR.
