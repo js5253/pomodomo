@@ -3,7 +3,6 @@
 #include <Adafruit_Sensor.h>
 #include <Wire.h>
 #include <optional>
-// #include <driver/timer.h>
 #include <Preferences.h>
 #include <memory>
 #include <freertos/FreeRTOS.h>
@@ -14,9 +13,9 @@
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
-#include <driver/i2s.h>
-#include "Util.hpp"
 #include <Audio.h>
+
+#include "Util.hpp"
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
@@ -237,10 +236,9 @@ void tfTimer(void *params)
       }
       state = AppState::WORKING;
       printf("Time Change!");
-      myTimer = timerBegin(TIMER_0); /// TODO: check if this is an appropriate prescaler value
+      myTimer = timerBegin(1000000); /// TODO: check if this is an appropriate prescaler value
       timerAttachInterrupt(myTimer, &onTimer);
-      timerWrite(myTimer, 1000000);
-      timerStart(myTimer);
+      timerAlarm(myTimer, 1000, true, 1);
 
       xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
       timeElapsed = 0;
