@@ -32,7 +32,7 @@ jobs:
             - name: Install Pioduino CLI
               run: curl -f https://raw.githubusercontent.com/pioarduino/pioarduino-core-installer/refs/heads/pioarduino/get-platformio.py -o get-platformio.py && python3 get-platformio.py
             - name: Export pioduino path var to github path
-              run: echo "/home/runner/.platformio/penv/bin" >> $GITHUB_PATH
+              run: echo "${GITHUB_WORKSPACE}/.platformio/penv/bin" >> $GITHUB_PATH
             - name: Run project build (reqd for CI)
               run: pio run
             - run: pio ci --board=esp32dev
