@@ -13,7 +13,7 @@
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
-#include <Audio.h>
+// #include <Audio.h>
 
 #include "Util.hpp"
 
@@ -65,22 +65,11 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 hw_timer_t *myTimer = NULL;
 AsyncWebServer server(80);
 Preferences preferences;
-Audio audio;
+// Audio audio;
 
 const char *SSID = "POMODORMO";
 const char *PASSWORD = "POMODORMO";
 
-enum GyroMessageType
-{
-  CYCLE_FLIPPED_NORMAL,
-  CYCLE_FLIPPED_COUNT,
-  CYCLE_FLIPPED_INV,
-  CYCLE_FLIPPED_CLOCK
-};
-struct GyroMessage
-{
-  GyroMessageType msg;
-};
 
 OrientationMinuteMappings minutes = {
     .normal = 5,
@@ -93,8 +82,8 @@ void ARDUINO_ISR_ATTR onTimer()
 {
   xSemaphoreTake(mLeftTime, pdMS_TO_TICKS(50));
   xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
-  --timeLeft;
-  ++timeElapsed;
+  timeLeft = timeLeft - 1;
+  timeElapsed = timeElapsed - 1;
   xSemaphoreGive(mElapsedTime);
   xSemaphoreGive(mLeftTime);
 }
@@ -109,9 +98,9 @@ void tfInteraction(void *params)
   display.setTextColor(WHITE);
   display.setCursor(0, 10);
 
-  audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
-  audio.setVolume(17);
-  audio.connecttoFS(LittleFS, "/alarm.wav");
+  // audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
+  // audio.setVolume(17);
+  // audio.connecttoFS(LittleFS, "/alarm.wav");
   std::optional<int> prevDisplayTime = std::nullopt;
   while (true)
   {

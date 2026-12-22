@@ -35,6 +35,8 @@ jobs:
               run: echo "${GITHUB_WORKSPACE}/.platformio/penv/bin" >> $GITHUB_PATH
             - name: Run project build (reqd for CI)
               run: pio run
+            # - name: Run tests
+            #   run: pio test -e 
             - run: pio ci --board=esp32dev
               env:
                   PLATFORMIO_CI_SRC: ${{ matrix.example }}

@@ -10,6 +10,17 @@ enum AppState
   FINISHED,
   ERROR
 };
+enum GyroMessageType
+{
+  CYCLE_FLIPPED_NORMAL,
+  CYCLE_FLIPPED_COUNT,
+  CYCLE_FLIPPED_INV,
+  CYCLE_FLIPPED_CLOCK
+};
+struct GyroMessage
+{
+  GyroMessageType msg;
+};
 // #include <concepts>
 AppState getSystemState(void);
 void setSystemState(AppState state);
