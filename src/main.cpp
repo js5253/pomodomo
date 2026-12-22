@@ -3,7 +3,6 @@
 #include <Adafruit_Sensor.h>
 #include <Wire.h>
 #include <optional>
-#include <driver/timer.h>
 #include <Preferences.h>
 #include <memory>
 #include <freertos/FreeRTOS.h>
@@ -14,9 +13,9 @@
 #include <AsyncTCP.h>
 #include <ESPAsyncWebServer.h>
 #include <LittleFS.h>
-#include <driver/i2s.h>
+// #include <Audio.h>
+
 #include "Util.hpp"
-#include <Audio.h>
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
@@ -26,17 +25,6 @@
 #define I2S_LRC 25
 
 // CONFIGURE THE ABOVE VALUES!
-
-
-uint8_t gyroQueueStorageArea[10 * sizeof(GyroMessage)];
-StaticQueue_t gyroStaticQueue;
-
-uint8_t elapsedStorageArea[sizeof(bool)];
-uint8_t leftTimeStorageArea[sizeof(bool)];
-uint8_t minutesStorageArea[sizeof(bool)];
-
-
-
 struct OrientationMinuteMappings
 {
   int normal;
@@ -47,6 +35,13 @@ struct OrientationMinuteMappings
 
 volatile int timeElapsed = 0;
 volatile int timeLeft = 0;
+
+uint8_t gyroQueueStorageArea[10 * sizeof(GyroMessage)];
+StaticQueue_t gyroStaticQueue;
+
+uint8_t elapsedStorageArea[sizeof(int)];
+uint8_t leftTimeStorageArea[sizeof(int)];
+uint8_t minutesStorageArea[sizeof(int)];
 
 QueueHandle_t qOrientationChange;
 
@@ -70,22 +65,11 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 hw_timer_t *myTimer = NULL;
 AsyncWebServer server(80);
 Preferences preferences;
-Audio audio;
+// Audio audio;
 
 const char *SSID = "POMODORMO";
 const char *PASSWORD = "POMODORMO";
 
-enum GyroMessageType
-{
-  CYCLE_FLIPPED_NORMAL,
-  CYCLE_FLIPPED_COUNT,
-  CYCLE_FLIPPED_INV,
-  CYCLE_FLIPPED_CLOCK
-};
-struct GyroMessage
-{
-  GyroMessageType msg;
-};
 
 OrientationMinuteMappings minutes = {
     .normal = 5,
@@ -98,8 +82,8 @@ void ARDUINO_ISR_ATTR onTimer()
 {
   xSemaphoreTake(mLeftTime, pdMS_TO_TICKS(50));
   xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
-  --timeLeft;
-  ++timeElapsed;
+  timeLeft = timeLeft - 1;
+  timeElapsed = timeElapsed - 1;
   xSemaphoreGive(mElapsedTime);
   xSemaphoreGive(mLeftTime);
 }
@@ -114,9 +98,9 @@ void tfInteraction(void *params)
   display.setTextColor(WHITE);
   display.setCursor(0, 10);
 
-  audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
-  audio.setVolume(17);
-  audio.connecttoFS(LittleFS, "/alarm.wav");
+  // audio.setPinout(I2S_BCLK, I2S_LRC, I2S_DOUT);
+  // audio.setVolume(17);
+  // audio.connecttoFS(LittleFS, "/alarm.wav");
   std::optional<int> prevDisplayTime = std::nullopt;
   while (true)
   {
@@ -241,10 +225,9 @@ void tfTimer(void *params)
       }
       state = AppState::WORKING;
       printf("Time Change!");
-      myTimer = timerBegin(TIMER_0); /// TODO: check if this is an appropriate prescaler value
+      myTimer = timerBegin(1000000); /// TODO: check if this is an appropriate prescaler value
       timerAttachInterrupt(myTimer, &onTimer);
-      timerWrite(myTimer, 1000000);
-      timerStart(myTimer);
+      timerAlarm(myTimer, 1000, true, 1);
 
       xSemaphoreTake(mElapsedTime, pdMS_TO_TICKS(50));
       timeElapsed = 0;
